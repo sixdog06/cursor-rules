@@ -1,0 +1,173 @@
+---
+description: "Java Testing Patterns"
+alwaysApply: false
+---
+
+# Java Testing Patterns
+
+## Basic Setup
+
+### Test Class Structure
+```java
+@Before
+public void before() {
+    // Create mocks
+    dependency = mock(DependencyClass.class);
+    
+    // Create static mocks
+    staticMock = mockStatic(StaticClass.class);
+    when(StaticClass.getInstance()).thenReturn(mockInstance);
+}
+
+@After
+public void after() {
+    if (staticMock != null) {
+        staticMock.close();
+    }
+}
+```
+
+### Test Method Naming
+- Use pattern: `testMethodName_Scenario`
+- Examples: `testOnMessage_InvalidParameters`, `testWork_NoData`
+
+## Common Test Patterns
+
+### Parameter Validation
+```java
+@Test
+public void testMethodName_InvalidParameters() {
+    when(input.getProperty("key")).thenReturn(null);
+    Assert.assertFalse(methodUnderTest.process(input));
+    
+    when(input.getProperty("key")).thenReturn("");
+    Assert.assertFalse(methodUnderTest.process(input));
+}
+```
+
+### Business Logic
+```java
+@Test
+public void testMethodName_BusinessScenario() {
+    when(dependency.getData()).thenReturn(validData);
+    
+    boolean result = methodUnderTest.process(input);
+    
+    Assert.assertTrue(result);
+    verify(dependency).getData();
+    verify(otherDependency, never()).process();
+}
+```
+
+### Exception Handling
+```java
+@Test
+public void testMethodName_ExceptionHandling() {
+    when(dependency.getData()).thenThrow(new RuntimeException("error"));
+    Assert.assertFalse(methodUnderTest.process(input));
+}
+```
+
+## Mockito Best Practices
+
+### Verification
+```java
+// Verify method was called
+verify(dependency).methodName();
+
+// Verify method was never called
+verify(dependency, never()).methodName();
+
+// Verify with arguments
+verify(dependency).methodName(any(), eq(expectedValue));
+```
+
+### Argument Matchers
+```java
+// Use consistently
+when(dependency.method(anyInt(), anyString())).thenReturn(result);
+when(dependency.method(eq(123), any())).thenReturn(result);
+```
+
+## Project-Specific Patterns
+
+### MQ Message Testing
+```java
+private void mockMessage(Message message) {
+    when(message.getStringProperty("type")).thenReturn("R");
+    when(message.getStringProperty("hotelId")).thenReturn("456");
+    when(message.getStringProperty("channelList")).thenReturn("1,2,3");
+}
+```
+
+### Database Entity Testing
+```java
+private EntityDO createEntityDO(int masterHotelId, int orderCount) {
+    EntityDO entity = new EntityDO();
+    entity.setMasterHotelId(masterHotelId);
+    entity.setOrderCount(orderCount);
+    return entity;
+}
+```
+
+### Configuration Testing
+```java
+when(tobQconfigUtils.getCampaignId()).thenReturn(3551);
+when(tobQconfigUtils.getFunctionOn()).thenReturn(true);
+```
+
+### External API Mocking
+```java
+when(queryPropertiesApi.queryHotelInfo(any(), any()))
+    .thenReturn(supplierInfoList);
+when(hotelOrderQueryApi.queryOrder(anyInt()))
+    .thenReturn(orderDataList);
+```
+
+## Common Errors and Solutions
+
+### Static Mock Registration Error
+```
+To create a new mock, the existing static mock registration must be deregistered
+```
+**Solution**: Always close static mocks in `@After`
+```java
+@After
+public void after() {
+    if (staticMock != null) {
+        staticMock.close();
+    }
+}
+```
+
+### Argument Matcher Issues
+```
+Invalid use of argument matchers!
+```
+**Solution**: Use consistent argument matching
+```java
+// Correct
+when(method.anyMethod(anyInt(), anyString())).thenReturn(result);
+when(method.anyMethod(eq(123), anyString())).thenReturn(result);
+
+// Incorrect
+when(method.anyMethod(123, anyString())).thenReturn(result);
+```
+
+## Test Categories
+
+1. **Parameter Validation**: Test input validation
+2. **Business Logic**: Test core business rules  
+3. **Error Handling**: Test exception scenarios
+4. **Configuration**: Test feature flags and settings
+5. **Integration**: Test external dependencies
+
+## Best Practices
+
+- Keep tests focused and simple
+- Use descriptive test names
+- Verify business logic, not implementation details
+- Test both positive and negative scenarios
+- Always close static mocks to prevent registration conflicts
+- Use argument matchers consistently
+- Test edge cases and boundary conditions
